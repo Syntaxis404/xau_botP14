@@ -14,6 +14,7 @@ import advancedRouter from "./advanced";
 import cycleRouter from "./cycle";
 import executionLogRouter from "./execution-log";
 import learningRouter from "./learning";
+import microstructureRouter from "./microstructure";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(advancedRouter);
 router.use(cycleRouter);
 router.use(executionLogRouter);
 router.use(learningRouter);
+router.use(microstructureRouter);
 
 export default router;

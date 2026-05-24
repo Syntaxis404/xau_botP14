@@ -605,6 +605,59 @@ AI_LOG_FILE        = os.path.join(LOGS_DIR, "ai_decisions.jsonl")
 AI_STATE_FILE = os.path.join(TRADES_DIR, "ai_state.json")
 
 
+# ──────────────────────────────────────────────────────────────────────────────
+# 22. MARKET MICROSTRUCTURE + ANTI-MANIPULATION ENGINE
+# ──────────────────────────────────────────────────────────────────────────────
+# Professional-grade protection filters that run before every trade execution.
+# All sub-engines are independently optional — failures never affect the main loop.
+#
+# Engines:
+#   1. Open Market Protection   — Weekly open gap/spike shield + countdown
+#   2. Spread Anomaly Detector  — Explosion blocking + rate-of-change guard
+#   3. Liquidity Sweep Detector — Wick spikes and institutional sweep detection
+#   4. False Breakout Shield    — Multi-candle wick-trap confirmation
+#   5. Volatility Shock Engine  — ATR explosions, gaps, extreme events
+#   6. Session Transition Intel — Asia/London/NY sensitivity tuning
+#   7. Institutional Safety Mode— SAFE / NORMAL / AGGRESSIVE gate
+#   8. AI Market Environment    — 0-100 composite market quality score
+
+# Master on/off — set False to bypass all microstructure checks
+MICRO_ENABLED = True
+
+# ── Open Market Protection ────────────────────────────────────────────────────
+# Weekly open window (minutes after Sunday 22:00 UTC) to apply stricter filters
+MICRO_OPEN_PROTECT_MINUTES  = 45    # Block high-risk trades for first 45 min
+MICRO_OPEN_CONFIDENCE_BOOST = 15    # Extra points needed on min_confidence gate
+MICRO_OPEN_MAX_SPREAD_MULT  = 1.5   # Block if spread > 1.5× baseline during window
+
+# ── Spread Anomaly Detection ──────────────────────────────────────────────────
+MICRO_SPREAD_EXPLOSION_RATIO = 3.0  # Hard block if spread ≥ 3× baseline
+MICRO_SPREAD_SPIKE_RATE      = 0.8  # Warning if spread grows > 80% in one cycle
+
+# ── Liquidity Sweep Detection ─────────────────────────────────────────────────
+MICRO_SWEEP_WICK_RATIO   = 3.0   # Wick-to-body ratio to flag a sweep candle
+MICRO_SWEEP_MIN_BODY_PCT = 0.15  # Max body/range allowed to classify as sweep
+
+# ── Volatility Shock Engine ────────────────────────────────────────────────────
+MICRO_SHOCK_ATR_RATIO = 2.2     # Hard-reduce aggressiveness when ATR > 2.2× avg
+MICRO_SHOCK_GAP_PCT   = 0.003   # Flag a gap when open/prev-close differ > 0.3%
+
+# ── AI Market Environment Score ───────────────────────────────────────────────
+# Hard block trades when composite score (0-100) falls below this value
+MICRO_ENV_SCORE_BLOCK_THRESHOLD = 20
+
+# ── Institutional Safety Mode ─────────────────────────────────────────────────
+# Default mode: SAFE | NORMAL | AGGRESSIVE
+# Note: Engine auto-escalates to SAFE when shocks/sweeps are detected.
+MICRO_DEFAULT_SAFETY_MODE = "NORMAL"
+
+# ── Telegram Alerts ───────────────────────────────────────────────────────────
+MICRO_TELEGRAM_ALERTS = True   # Send alerts for critical microstructure events
+
+# ── State file ────────────────────────────────────────────────────────────────
+MICRO_STATE_FILE = os.path.join(TRADES_DIR, "microstructure_state.json")
+
+
 # Create required directories on import so other modules never have to.
 for _dir in (TRADES_DIR, LOGS_DIR, DATA_DIR):
     os.makedirs(_dir, exist_ok=True)

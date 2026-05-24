@@ -35,6 +35,7 @@ import ErrorBoundary        from "./ErrorBoundary";
 import CycleDecisionPanel   from "./CycleDecisionPanel";
 import ConfidenceScoreCard  from "./ConfidenceScoreCard";
 import LiveSignalCenter     from "./LiveSignalCenter";
+import LiveMarketRiskPanel  from "./LiveMarketRiskPanel";
 import { useCollapsible }   from "@/hooks/useCollapsible";
 
 // ── Lazy-loaded heavy panels ───────────────────────────────────────────────────
@@ -543,6 +544,9 @@ export default function Dashboard({ activeSection }: DashboardProps) {
       </div>
       <ErrorBoundary label="RiskDashboard">
         <MemoRiskDashboard risk={risk} riskConfig={riskConfig} onSaveConfig={updateRiskConfig} />
+      </ErrorBoundary>
+      <ErrorBoundary label="LiveMarketRiskPanel">
+        <LiveMarketRiskPanel />
       </ErrorBoundary>
     </div>
   );

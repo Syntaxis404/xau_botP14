@@ -123,6 +123,17 @@ except Exception as _e:
     def update_shadow_outcomes(p): return []
     _shadow_ok = False
 
+# ── Microstructure engine (optional — bot runs fine without it) ────────────────
+try:
+    from microstructure import MicrostructureEngine, format_telegram_block as micro_telegram_block
+    _micro_engine = MicrostructureEngine()
+    _micro_ok = True
+except Exception as _e:
+    print(f"[paper_trading] microstructure engine unavailable: {_e}")
+    _micro_engine = None
+    _micro_ok = False
+    def micro_telegram_block(_r): return ""
+
 # ── Self-Learning Engine modules (all optional — bot runs fine without them) ───
 try:
     from trade_memory import get_memory as _get_trade_memory
@@ -672,6 +683,55 @@ def main():
         regime_info=regime_info,
         risk_allowed=True,
     )
+
+    # ── 8b. Microstructure + Anti-Manipulation Engine ─────────────────────────
+    _micro_result: dict = {}
+    if _micro_ok and _micro_engine is not None:
+        try:
+            _micro_result = _micro_engine.analyze(
+                price=price,
+                atr=atr,
+                data_5m=data_5m if not data_5m.empty else None,
+                data_1h=data_1h if not data_1h.empty else None,
+                session_label=session_label,
+                spread_pts=_spread_pts,
+                timestamp=timestamp,
+            )
+            _micro_score = _micro_result.get("env_score", 100)
+            _micro_block = _micro_result.get("hard_block", False)
+            _micro_mode  = _micro_result.get("safety_mode", {}).get("mode", "NORMAL")
+            print(
+                f"[Microstructure] Score={_micro_score:.0f} "
+                f"Mode={_micro_mode} "
+                f"{'BLOCKED — ' + _micro_result.get('block_reason','') if _micro_block else 'OK'}"
+            )
+
+            if _micro_block:
+                _block_reason = _micro_result.get("block_reason", "Market conditions unsafe")
+                msg = (
+                    f"🛡 MICROSTRUCTURE BLOCK — No new trades\n\n"
+                    f"📊 Market Quality: {_micro_score:.0f}/100\n"
+                    f"⚠️  Reason: {_block_reason}\n"
+                    f"⏰ Time:   {timestamp}\n\n"
+                    f"{micro_telegram_block(_micro_result)}\n"
+                    f"{risk_block(risk_state)}"
+                )
+                print(msg)
+                send_message(msg)
+                log_cycle(
+                    action="SKIPPED_MICROSTRUCTURE",
+                    risk_allowed=True, risk_reason=_block_reason,
+                    decision=f"Microstructure block — {_block_reason}",
+                    rejection_reason=_block_reason,
+                    **_log_kw,
+                )
+                save_state(state)
+                save_risk_state(risk_state)
+                strategy_manager.save_state(strategy_state)
+                cooldown_manager.save_state(cooldown_state)
+                return
+        except Exception as _me:
+            print(f"[paper_trading] microstructure engine error (non-fatal): {_me}")
 
     # ── 9. Cooldown check ─────────────────────────────────────────────────────
     if cooldown_manager.is_in_cooldown(cooldown_state):
