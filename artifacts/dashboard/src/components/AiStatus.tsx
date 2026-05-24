@@ -5,6 +5,7 @@ import {
   Skull, Zap, BarChart3, Target, Clock, ChevronRight,
   Activity,
 } from "lucide-react";
+import { safeNum } from "@/lib/fmt";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -363,7 +364,7 @@ export default function AiStatus({ data }: Props) {
                       <div key={k} className="flex items-center justify-between text-xs">
                         <span className="text-muted-foreground capitalize">{k.replace("_", " ")}</span>
                         <span className={isGood ? "text-emerald-400" : "text-amber-400"}>
-                          {k === "base_score" ? `${v}%` : `×${v.toFixed(2)}`}
+                          {k === "base_score" ? `${v}%` : `×${safeNum(v, 2)}`}
                         </span>
                       </div>
                     );
@@ -409,12 +410,12 @@ export default function AiStatus({ data }: Props) {
                   <div className="flex gap-3 mt-1.5">
                     {anomaly.spread_zscore !== null && (
                       <span className="text-xs text-muted-foreground">
-                        Spread Z=<span className={anomaly.spread_zscore > 2 ? "text-orange-400" : ""}>{anomaly.spread_zscore?.toFixed(1)}σ</span>
+                        Spread Z=<span className={(anomaly.spread_zscore ?? 0) > 2 ? "text-orange-400" : ""}>{safeNum(anomaly.spread_zscore, 1)}σ</span>
                       </span>
                     )}
                     {anomaly.atr_zscore !== null && (
                       <span className="text-xs text-muted-foreground">
-                        ATR Z=<span className={anomaly.atr_zscore > 2 ? "text-orange-400" : ""}>{anomaly.atr_zscore?.toFixed(1)}σ</span>
+                        ATR Z=<span className={(anomaly.atr_zscore ?? 0) > 2 ? "text-orange-400" : ""}>{safeNum(anomaly.atr_zscore, 1)}σ</span>
                       </span>
                     )}
                     <span className="text-xs text-muted-foreground ml-auto">
@@ -498,8 +499,8 @@ export default function AiStatus({ data }: Props) {
                       .map(([strat, wr]) => (
                         <div key={strat} className="flex items-center gap-2 text-xs">
                           <span className="text-muted-foreground truncate flex-1">{strat}</span>
-                          <span className={wr >= 55 ? "text-emerald-400" : wr >= 45 ? "text-amber-400" : "text-red-400"}>
-                            {wr.toFixed(1)}%
+                          <span className={(wr ?? 0) >= 55 ? "text-emerald-400" : (wr ?? 0) >= 45 ? "text-amber-400" : "text-red-400"}>
+                            {safeNum(wr, 1)}%
                           </span>
                         </div>
                       ))}

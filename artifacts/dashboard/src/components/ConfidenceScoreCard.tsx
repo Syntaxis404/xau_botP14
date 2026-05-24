@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp, TrendingDown, Minus, Target, Brain, Zap, BarChart2, Shield, Layers } from "lucide-react";
+import { safeNum, safeClamp } from "@/lib/fmt";
 
 // ── Score history entry ───────────────────────────────────────────────────────
 
@@ -73,10 +74,10 @@ function FactorRow({ label, value, weight, icon, note }: FactorRowProps) {
 
 // ── Large score ring ──────────────────────────────────────────────────────────
 
-function ScoreRing({ score }: { score: number }) {
+function ScoreRing({ score }: { score: number | null | undefined }) {
   const r     = 44;
   const circ  = 2 * Math.PI * r;
-  const pct   = Math.min(100, Math.max(0, score));
+  const pct   = safeClamp(score, 0, 100);
   const filled = (pct / 100) * circ;
 
   const color =
@@ -97,7 +98,7 @@ function ScoreRing({ score }: { score: number }) {
       </svg>
       <div className="flex flex-col items-center">
         <span className="text-3xl font-bold leading-none" style={{ color }}>
-          {pct.toFixed(0)}
+          {safeNum(pct, 0)}
         </span>
         <span className="text-[10px] text-muted-foreground mt-0.5">/100</span>
       </div>
@@ -112,14 +113,15 @@ function HistoryBar({ history }: { history: HistoryEntry[] }) {
   return (
     <div className="flex items-end gap-0.5 h-8">
       {history.slice(-20).map((e, i) => {
-        const h = Math.max(4, (e.score / 100) * 32);
+        const safeScore = safeClamp(e.score, 0, 100);
+        const h = Math.max(4, (safeScore / 100) * 32);
         const color =
-          e.score >= 75 ? "bg-emerald-500" :
-          e.score >= 50 ? "bg-amber-500"   : "bg-red-500";
+          safeScore >= 75 ? "bg-emerald-500" :
+          safeScore >= 50 ? "bg-amber-500"   : "bg-red-500";
         return (
           <div
             key={i}
-            title={`${e.score.toFixed(0)} — ${e.signal ?? "—"}`}
+            title={`${safeNum(e.score, 0)} — ${e.signal ?? "—"}`}
             className={`w-full rounded-sm opacity-80 hover:opacity-100 transition-opacity ${color}`}
             style={{ height: `${h}px`, flex: "1 1 0" }}
           />
@@ -250,7 +252,7 @@ function ConfidenceScoreCard() {
               </div>
               {minRequired != null && (
                 <div className="text-[10px] text-muted-foreground mt-1.5">
-                  Min required: <span className="font-mono text-gray-300">{minRequired.toFixed(0)}</span>
+                  Min required: <span className="font-mono text-gray-300">{safeNum(minRequired, 0)}</span>
                   {score >= minRequired
                     ? <span className="text-emerald-400 ml-1">✓ Gate passed</span>
                     : <span className="text-red-400 ml-1">✗ Below threshold</span>}
@@ -307,13 +309,13 @@ function ConfidenceScoreCard() {
             <div className="text-center px-3 py-2 rounded-md border border-emerald-500/15 bg-emerald-500/5">
               <div className="text-[10px] text-muted-foreground">Avg Score Winners</div>
               <div className="text-base font-bold text-emerald-400 font-mono">
-                {avgWin?.toFixed(0) ?? "--"}
+                {safeNum(avgWin, 0)}
               </div>
             </div>
             <div className="text-center px-3 py-2 rounded-md border border-red-500/15 bg-red-500/5">
               <div className="text-[10px] text-muted-foreground">Avg Score Losers</div>
               <div className="text-base font-bold text-red-400 font-mono">
-                {avgLoss?.toFixed(0) ?? "--"}
+                {safeNum(avgLoss, 0)}
               </div>
             </div>
           </div>

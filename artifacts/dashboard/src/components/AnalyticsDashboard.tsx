@@ -11,6 +11,7 @@ import {
   Zap, Award, AlertTriangle, Play, RefreshCw,
 } from "lucide-react";
 import type { AnalyticsData, BacktestStatus } from "@/hooks/use-bot-data";
+import { safeNum, safePrice } from "@/lib/fmt";
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -230,8 +231,8 @@ function StrategyTable({ data }: { data: AnalyticsData["by_strategy"] }) {
             <tr key={row.key} className="hover:bg-white/[0.02] transition-colors">
               <td className="py-1.5 pr-3 text-gray-300 truncate max-w-[140px]">{row.key}</td>
               <td className="text-right pr-3 text-gray-400">{row.trades}</td>
-              <td className={`text-right pr-3 ${row.win_rate >= 50 ? green : red}`}>
-                {row.win_rate.toFixed(0)}%
+              <td className={`text-right pr-3 ${(row.win_rate ?? 0) >= 50 ? green : red}`}>
+                {safeNum(row.win_rate, 0)}%
               </td>
               <td className="text-right pr-3">
                 <span className={green}>{row.wins}</span>
@@ -279,9 +280,9 @@ function RecentTrades({ data }: { data: AnalyticsData["recent_trades"] }) {
                   {t.signal}
                 </span>
               </td>
-              <td className="text-right pr-2 text-gray-400">{t.entry_price?.toFixed(2)}</td>
-              <td className="text-right pr-2 text-gray-400">{t.close_price?.toFixed(2)}</td>
-              <td className="text-right pr-2 text-gray-500">{t.computed_rr?.toFixed(2) ?? "--"}</td>
+              <td className="text-right pr-2 text-gray-400">{safePrice(t.entry_price)}</td>
+              <td className="text-right pr-2 text-gray-400">{safePrice(t.close_price)}</td>
+              <td className="text-right pr-2 text-gray-500">{safeNum(t.computed_rr, 2)}</td>
               <td className="text-right pr-2 text-gray-500">
                 {t.holding_minutes ? `${Math.round(t.holding_minutes)}m` : "--"}
               </td>
@@ -430,9 +431,9 @@ function BacktestPanel({
           <MetricBox label="Trades"        value={result?.total_trades ?? "--"} />
           <MetricBox label="Win Rate"      value={pct(result?.win_rate)} highlight={(result?.win_rate ?? 0) >= 50 ? "green" : "red"} />
           <MetricBox label="Net P&L"       value={usd(result?.net_pnl)}  highlight={(result?.net_pnl ?? 0) >= 0 ? "green" : "red"} />
-          <MetricBox label="Profit Factor" value={result?.profit_factor?.toFixed(2) ?? "--"} highlight={(result?.profit_factor ?? 0) >= 1.5 ? "green" : "amber"} />
+          <MetricBox label="Profit Factor" value={safeNum(result?.profit_factor, 2)} highlight={(result?.profit_factor ?? 0) >= 1.5 ? "green" : "amber"} />
           <MetricBox label="Expectancy"    value={usd(result?.expectancy)} />
-          <MetricBox label="Sharpe"        value={result?.sharpe_ratio?.toFixed(2) ?? "--"} />
+          <MetricBox label="Sharpe"        value={safeNum(result?.sharpe_ratio, 2)} />
           <MetricBox label="Max Drawdown"  value={usd(result?.max_drawdown_usd)} sub={pct(result?.max_drawdown_pct)} highlight={(result?.max_drawdown_pct ?? 0) > 20 ? "red" : undefined} />
           <MetricBox label="W / L"         value={<><span className={green}>{result?.wins ?? 0}</span> / <span className={red}>{result?.losses ?? 0}</span></>} />
         </div>
@@ -518,19 +519,19 @@ export default function AnalyticsDashboard({ analytics, backtest, onRunBacktest 
               />
               <MetricBox
                 label="Profit Factor"
-                value={a.profit_factor?.toFixed(2) ?? "--"}
+                value={safeNum(a.profit_factor, 2)}
                 sub="gross profit ÷ gross loss"
-                highlight={a.profit_factor >= 1.5 ? "green" : a.profit_factor >= 1 ? "amber" : a.profit_factor > 0 ? "red" : undefined}
+                highlight={(a.profit_factor ?? 0) >= 1.5 ? "green" : (a.profit_factor ?? 0) >= 1 ? "amber" : (a.profit_factor ?? 0) > 0 ? "red" : undefined}
               />
               <MetricBox
                 label="Expectancy"
                 value={usd(a.expectancy)}
                 sub="expected $/trade"
-                highlight={a.expectancy > 0 ? "green" : a.expectancy < 0 ? "red" : undefined}
+                highlight={(a.expectancy ?? 0) > 0 ? "green" : (a.expectancy ?? 0) < 0 ? "red" : undefined}
               />
               <MetricBox
                 label="Sharpe Ratio"
-                value={a.sharpe_ratio != null ? a.sharpe_ratio.toFixed(2) : "--"}
+                value={safeNum(a.sharpe_ratio, 2)}
                 sub="annualised"
                 highlight={a.sharpe_ratio != null && a.sharpe_ratio >= 1 ? "green" : a.sharpe_ratio != null && a.sharpe_ratio < 0 ? "red" : undefined}
               />
@@ -543,7 +544,7 @@ export default function AnalyticsDashboard({ analytics, backtest, onRunBacktest 
               />
               <MetricBox
                 label="Avg R:R"
-                value={a.avg_rr?.toFixed(2) ?? "--"}
+                value={safeNum(a.avg_rr, 2)}
                 sub="reward : risk ratio"
                 highlight={a.avg_rr != null && a.avg_rr >= 1.5 ? "green" : undefined}
               />

@@ -161,8 +161,8 @@ export default function OvertradingPanel({ data }: Props) {
                     <span className="text-muted-foreground mr-2">{b.open_time}</span>
                     <span className="text-amber-400">{b.reasons.join(" · ")}</span>
                   </div>
-                  <span className={b.pnl_usd < 0 ? "text-red-400" : "text-emerald-400"}>
-                    {b.pnl_usd >= 0 ? "+" : ""}{b.pnl_usd.toFixed(2)}
+                  <span className={(b.pnl_usd ?? 0) < 0 ? "text-red-400" : "text-emerald-400"}>
+                    {(b.pnl_usd ?? 0) >= 0 ? "+" : ""}{typeof b.pnl_usd === "number" && isFinite(b.pnl_usd) ? b.pnl_usd.toFixed(2) : "--"}
                   </span>
                 </div>
               ))}

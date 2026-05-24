@@ -14,6 +14,7 @@ import {
   TrendingUp, TrendingDown, Minus, CheckCircle2, XCircle,
   MinusCircle, Timer, Radio, Activity, Wifi,
 } from "lucide-react";
+import { safePrice, safeNum, safeSpread, safeClamp, isFiniteNum } from "@/lib/fmt";
 
 // ── Countdown to next cycle ───────────────────────────────────────────────────
 // Estimates next cycle based on last_cycle_at + configurable interval (default 5 min)
@@ -152,7 +153,7 @@ function LiveSignalCenter() {
     signal === "BUY"  ? TrendingUp  :
     signal === "SELL" ? TrendingDown : Minus;
 
-  const scorePct = score != null ? Math.min(100, Math.max(0, score)) : 0;
+  const scorePct = safeClamp(score, 0, 100);
   const scoreColor =
     scorePct >= 75 ? "text-emerald-400" :
     scorePct >= 50 ? "text-amber-400"   : "text-red-400";
@@ -192,7 +193,7 @@ function LiveSignalCenter() {
               </div>
               <div className={`${score != null ? "block" : "hidden"}`}>
                 <span className={`text-2xl font-bold ${scoreColor}`}>
-                  {score?.toFixed(0) ?? "--"}
+                  {safeNum(score, 0)}
                 </span>
                 <span className="text-gray-600">/100</span>
               </div>
@@ -227,25 +228,25 @@ function LiveSignalCenter() {
             <div className="grid grid-cols-4 gap-2 pt-1 border-t border-gray-700/30">
               <div>
                 <div className="text-gray-600">PRICE</div>
-                <div className="text-white font-bold">{market?.price.toFixed(2) ?? "--"}</div>
+                <div className="text-white font-bold">{safePrice(market?.price)}</div>
               </div>
               <div>
                 <div className="text-gray-600">RSI 5M</div>
                 <div className={`font-bold ${
-                  (market?.rsi_5m ?? 50) < 30 ? "text-emerald-400" :
-                  (market?.rsi_5m ?? 50) > 70 ? "text-red-400" : "text-gray-300"
-                }`}>{market?.rsi_5m?.toFixed(1) ?? "--"}</div>
+                  safeClamp(market?.rsi_5m, 0, 100) < 30 ? "text-emerald-400" :
+                  safeClamp(market?.rsi_5m, 0, 100) > 70 ? "text-red-400" : "text-gray-300"
+                }`}>{safeNum(market?.rsi_5m, 1)}</div>
               </div>
               <div>
                 <div className="text-gray-600">ATR</div>
-                <div className="text-gray-300 font-bold">{market?.atr?.toFixed(2) ?? "--"}</div>
+                <div className="text-gray-300 font-bold">{safeNum(market?.atr, 2)}</div>
               </div>
               <div>
                 <div className="text-gray-600">SPREAD</div>
                 <div className={`font-bold ${
-                  (cycleDecision?.spread_pts ?? 0) > 40 ? "text-red-400" :
-                  (cycleDecision?.spread_pts ?? 0) > 25 ? "text-amber-400" : "text-emerald-400"
-                }`}>{cycleDecision?.spread_pts != null ? `${cycleDecision.spread_pts.toFixed(1)}p` : "--"}</div>
+                  safeClamp(cycleDecision?.spread_pts, 0, 200) > 40 ? "text-red-400" :
+                  safeClamp(cycleDecision?.spread_pts, 0, 200) > 25 ? "text-amber-400" : "text-emerald-400"
+                }`}>{safeSpread(cycleDecision?.spread_pts)}</div>
               </div>
             </div>
 

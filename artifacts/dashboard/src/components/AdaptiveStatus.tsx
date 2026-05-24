@@ -2,6 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertTriangle, Shield, TrendingUp, Target, Zap, BarChart2 } from "lucide-react";
+import { safeNum, safeClamp, isFiniteNum } from "@/lib/fmt";
 
 interface AdaptiveState {
   available: boolean;
@@ -45,13 +46,14 @@ const RISK_MODE_CONFIG: Record<
   UNKNOWN:  { label: "?",        color: "text-gray-400",    bg: "bg-gray-500/10",    border: "border-gray-500/20",    barColor: "bg-gray-500"    },
 };
 
-function LotBar({ multiplier }: { multiplier: number }) {
-  const pct = Math.round(multiplier * 100);
-  const cfg = multiplier >= 1.0
+function LotBar({ multiplier }: { multiplier: number | null | undefined }) {
+  const m   = isFiniteNum(multiplier) ? multiplier : 0;
+  const pct = safeClamp(Math.round(m * 100), 0, 100);
+  const cfg = m >= 1.0
     ? RISK_MODE_CONFIG.NORMAL
-    : multiplier >= 0.75
+    : m >= 0.75
     ? RISK_MODE_CONFIG.CAUTIOUS
-    : multiplier >= 0.5
+    : m >= 0.5
     ? RISK_MODE_CONFIG.REDUCED
     : RISK_MODE_CONFIG.MINIMAL;
 
@@ -59,7 +61,7 @@ function LotBar({ multiplier }: { multiplier: number }) {
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs">
         <span className="text-muted-foreground">Multiplicador lotaje</span>
-        <span className={`font-bold ${cfg.color}`}>×{multiplier.toFixed(2)}</span>
+        <span className={`font-bold ${cfg.color}`}>×{safeNum(m, 2)}</span>
       </div>
       <div className="h-1.5 rounded-full bg-border/40 overflow-hidden">
         <div
@@ -80,16 +82,18 @@ function LotBar({ multiplier }: { multiplier: number }) {
 
 function MultiplierBadge({
   label, value, base,
-}: { label: string; value: number; base: number }) {
-  const changed = Math.abs(value - base) > 0.05;
+}: { label: string; value: number | null | undefined; base: number | null | undefined }) {
+  const v = isFiniteNum(value) ? value : 0;
+  const b = isFiniteNum(base)  ? base  : 0;
+  const changed = isFiniteNum(value) && isFiniteNum(base) && Math.abs(v - b) > 0.05;
   return (
     <div className="flex flex-col gap-0.5">
       <span className="text-[10px] text-muted-foreground">{label}</span>
       <span className={`text-sm font-bold ${changed ? "text-amber-400" : "text-gray-300"}`}>
-        ×{value.toFixed(2)}
+        ×{safeNum(value, 2)}
         {changed && (
           <span className="text-[10px] text-muted-foreground ml-1">
-            (base ×{base.toFixed(1)})
+            (base ×{safeNum(base, 1)})
           </span>
         )}
       </span>
@@ -216,7 +220,7 @@ export default function AdaptiveStatus({ data }: Props) {
             <span className={`text-sm font-semibold ${volColor}`}>
               {data.volatility ?? "—"}
               {data.atr_ratio != null && (
-                <span className="text-[10px] text-muted-foreground ml-1">×{data.atr_ratio.toFixed(2)}</span>
+                <span className="text-[10px] text-muted-foreground ml-1">×{safeNum(data.atr_ratio, 2)}</span>
               )}
             </span>
           </div>
@@ -255,7 +259,7 @@ export default function AdaptiveStatus({ data }: Props) {
           <div className="flex flex-col gap-0.5">
             <span className="text-muted-foreground">Pérd. día</span>
             <span className={`font-bold ${(data.daily_loss_pct ?? 0) > 0 ? "text-red-400" : "text-gray-300"}`}>
-              {data.daily_loss_pct != null ? `${data.daily_loss_pct.toFixed(1)}%` : "—"}
+              {data.daily_loss_pct != null ? `${safeNum(data.daily_loss_pct, 1)}%` : "—"}
             </span>
           </div>
         </div>

@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlertCircle, TrendingUp, TrendingDown, Minus, Activity, Wifi, Zap } from "lucide-react";
 import type { CycleDecision } from "@/types/bot";
+import { safeNum, safePrice } from "@/lib/fmt";
 
 interface Props {
   data: CycleDecision | null;
@@ -273,7 +274,7 @@ function CycleDecisionPanel({ data }: Props) {
                 <div>
                   <div className="text-muted-foreground text-[10px]">Price</div>
                   <div className="font-mono font-semibold text-white">
-                    {Number(data.price).toFixed(2)}
+                    {safePrice(data.price)}
                   </div>
                 </div>
               )}
@@ -284,7 +285,7 @@ function CycleDecisionPanel({ data }: Props) {
                     Number(data.rsi_5m) < 30 ? "text-emerald-400" :
                     Number(data.rsi_5m) > 70 ? "text-red-400" : "text-gray-300"
                   }`}>
-                    {Number(data.rsi_5m).toFixed(1)}
+                    {safeNum(data.rsi_5m, 1)}
                   </div>
                 </div>
               )}
@@ -292,7 +293,7 @@ function CycleDecisionPanel({ data }: Props) {
                 <div>
                   <div className="text-muted-foreground text-[10px]">ATR</div>
                   <div className="font-mono font-semibold text-gray-300">
-                    {Number(data.atr).toFixed(2)}
+                    {safeNum(data.atr, 2)}
                   </div>
                 </div>
               )}

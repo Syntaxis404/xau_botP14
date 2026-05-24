@@ -14,6 +14,7 @@ import {
   Ban, CheckCircle2, Zap, Globe, TrendingDown,
 } from "lucide-react";
 import type { RiskData, RiskConfig } from "@/hooks/use-bot-data";
+import { safeNum, safeClamp } from "@/lib/fmt";
 
 interface RiskDashboardProps {
   risk:            RiskData | null;
@@ -195,7 +196,7 @@ export default function RiskDashboard({ risk, riskConfig, onSaveConfig }: RiskDa
             />
             <div className="flex justify-between mt-1 text-[10px] text-muted-foreground">
               <span>Today's P&L: <span className={dailyPnl >= 0 ? "text-emerald-400" : "text-red-400"}>{usd(dailyPnl, true)}</span></span>
-              <span>{lossProgress.toFixed(0)}% of limit</span>
+              <span>{safeNum(lossProgress, 0)}% of limit</span>
             </div>
           </div>
 
@@ -235,7 +236,7 @@ export default function RiskDashboard({ risk, riskConfig, onSaveConfig }: RiskDa
             {spread != null ? (
               <>
                 <div className={`text-2xl font-bold font-mono ${spreadBad ? "text-red-400" : "text-gray-200"}`}>
-                  {spread.toFixed(0)}
+                  {safeNum(spread, 0)}
                   <span className="text-sm text-muted-foreground font-normal"> pts</span>
                 </div>
                 <Progress value={spreadPct} className="h-1 mt-1.5" />
