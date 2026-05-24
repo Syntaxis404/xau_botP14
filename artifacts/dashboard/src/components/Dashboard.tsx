@@ -36,6 +36,7 @@ import CycleDecisionPanel   from "./CycleDecisionPanel";
 import ConfidenceScoreCard  from "./ConfidenceScoreCard";
 import LiveSignalCenter     from "./LiveSignalCenter";
 import LiveMarketRiskPanel  from "./LiveMarketRiskPanel";
+import EntryQualityPanel    from "./EntryQualityPanel";
 import { useCollapsible }   from "@/hooks/useCollapsible";
 
 // ── Lazy-loaded heavy panels ───────────────────────────────────────────────────
@@ -395,6 +396,13 @@ export default function Dashboard({ activeSection }: DashboardProps) {
               ))
               : <Skeleton className="h-24 w-full col-span-3" />}
           </div>
+        </CollapsibleSection>
+
+        {/* Entry Quality Score */}
+        <CollapsibleSection id="overview-entry-quality" title="Entry Quality Score">
+          <ErrorBoundary label="EntryQualityPanel">
+            <EntryQualityPanel />
+          </ErrorBoundary>
         </CollapsibleSection>
 
         {/* Active trades */}

@@ -658,6 +658,50 @@ MICRO_TELEGRAM_ALERTS = True   # Send alerts for critical microstructure events
 MICRO_STATE_FILE = os.path.join(TRADES_DIR, "microstructure_state.json")
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# 23. Smart Entry Confirmation Engine
+# ══════════════════════════════════════════════════════════════════════════════
+#
+# Unified 0-100 Entry Quality Score aggregating all 15 factors:
+#   1.  HTF Trend Alignment (1H EMA)
+#   2.  MTF Trend Alignment (15M EMA)
+#   3.  M1/M5 Micro Confirmation (signal_filter composite)
+#   4.  EMA Strength (separation as % of price)
+#   5.  RSI Health & Zone
+#   6.  ATR / Volatility state
+#   7.  Spread Quality (vs. baseline)
+#   8.  Risk State Safety (drawdown / loss streak headroom)
+#   9.  Anti-Manipulation (microstructure env_score)
+#   10. Breakout Integrity (false breakout shield)
+#   11. Session Quality (liquidity tier)
+#   12. Momentum Direction (RSI directional bias)
+#   13. Multi-factor Confluences (simultaneous agreements)
+#   14. Local AI Probability (statistical approval)
+#   15. Historical Setup Quality (win rate in similar context)
+#
+# Decision tiers:
+#   0-39  → BLOCKED        — hard block, Telegram alert
+#   40-69 → NORMAL         — trade allowed, standard sizing
+#   70-100→ HIGH CONFIDENCE — trade allowed, optional lot boost
+
+# Master on/off
+EQ_ENABLED = True
+
+# Score thresholds
+EQ_BLOCK_THRESHOLD            = 40    # Below this → hard block
+EQ_HIGH_CONFIDENCE_THRESHOLD  = 70    # Above this → high confidence tier
+
+# Lot boost applied on HIGH CONFIDENCE trades (multiplicative on top of adaptive engine)
+EQ_LOT_BOOST_FACTOR = 1.15
+
+# Telegram alerts for BLOCKED trades
+EQ_TELEGRAM_ALERTS = True
+
+# State & weight files
+EQ_STATE_FILE   = os.path.join(TRADES_DIR, "entry_quality_state.json")
+EQ_WEIGHTS_FILE = os.path.join(TRADES_DIR, "entry_quality_weights.json")
+
+
 # Create required directories on import so other modules never have to.
 for _dir in (TRADES_DIR, LOGS_DIR, DATA_DIR):
     os.makedirs(_dir, exist_ok=True)

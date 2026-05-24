@@ -134,6 +134,17 @@ except Exception as _e:
     _micro_ok = False
     def micro_telegram_block(_r): return ""
 
+# ── Smart Entry Confirmation Engine (optional — bot runs fine without it) ──────
+try:
+    from entry_quality import EntryQualityEngine, format_telegram_block as eq_telegram_block
+    _eq_engine = EntryQualityEngine()
+    _eq_ok = True
+except Exception as _eq_e:
+    print(f"[paper_trading] entry_quality engine unavailable: {_eq_e}")
+    _eq_engine = None
+    _eq_ok = False
+    def eq_telegram_block(_r): return ""
+
 # ── Self-Learning Engine modules (all optional — bot runs fine without them) ───
 try:
     from trade_memory import get_memory as _get_trade_memory
@@ -977,6 +988,93 @@ def main():
         + ("⚠️ ANOMALY " + _ai_anomaly.get("type","?")
            if _ai_anomaly.get("detected") else "✅ No anomalies")
     )
+
+    # ── 15b. Smart Entry Confirmation Engine ──────────────────────────────────
+    _eq_result: dict = {}
+    if _eq_ok and _eq_engine is not None:
+        try:
+            _micro_details = _micro_result.get("details", {}) if _micro_result else {}
+            _spread_baseline = (
+                _micro_details.get("spread_anomaly", {}).get("baseline_pts")
+                if _micro_details else None
+            )
+            _eq_result = _eq_engine.evaluate(
+                signal=signal,
+                price=price,
+                atr=atr,
+                rsi_5m=rsi_5m,
+                bullish_1h=bullish_1h,
+                bullish_15m=bullish_15m,
+                ema50_1h=ema50_1h,
+                ema200_1h=ema200_1h,
+                atr_ratio=atr_ratio_val,
+                volatility=regime_info.get("volatility", "Normal"),
+                session_label=session_label,
+                regime=regime_info.get("regime", "Unknown"),
+                filter_result=_filter_result,
+                setup_score=float(_score_result.get("score", 50)),
+                exec_approved=_exec_decision.get("approved", True),
+                adaptive_state=_adaptive_state,
+                ai_result=_ai_result,
+                micro_result=_micro_result if _micro_result else None,
+                risk_state=risk_state,
+                spread_pts=_spread_pts,
+                spread_baseline=_spread_baseline,
+                closed_trades=state.get("closed_trades", []),
+                timestamp=timestamp,
+            )
+            _eq_score = _eq_result.get("score", 50)
+            _eq_tier  = _eq_result.get("tier", "NORMAL")
+            _eq_block = _eq_result.get("hard_block", False)
+            print(
+                f"EntryQuality: {_eq_tier} {_eq_score:.0f}/100 "
+                f"{'🔴 BLOCKED' if _eq_block else ('🟢 HIGH CONF' if _eq_tier == 'HIGH_CONFIDENCE' else '🟡 Normal')}"
+            )
+            _log_kw.update(
+                eq_score=_eq_score,
+                eq_tier=_eq_tier,
+                eq_block=_eq_block,
+                eq_explanation=_eq_result.get("explanation"),
+            )
+            if _eq_block and signal != "NO TRADE":
+                _eq_explanation = _eq_result.get("explanation", "Entry quality too low")
+                print(f"🔴 Entry Quality Engine — trade blocked: {_eq_explanation}")
+                log_cycle(
+                    action="SKIPPED_ENTRY_QUALITY",
+                    rejection_reason=_eq_explanation,
+                    decision=f"Entry quality engine blocked {signal}: {_eq_explanation}",
+                    **_log_kw,
+                )
+                log_shadow_decision(
+                    signal=signal, price=price,
+                    sl=compute_sl_tp(signal, price, atr)[0],
+                    tp=compute_sl_tp(signal, price, atr)[1],
+                    setup_score=_score_result.get("score"),
+                    signal_score=_filter_result.get("composite_score"),
+                    exec_approved=False,
+                    exec_reason=f"EntryQuality blocked: {_eq_explanation}",
+                    strategy=selection.get("name"),
+                    regime=regime_info.get("regime"),
+                    volatility=regime_info.get("volatility"),
+                    session=session_label, atr=atr, rsi_5m=rsi_5m,
+                    spread_pts=_spread_pts, was_traded=False,
+                    rejection_reason=_eq_explanation,
+                )
+                send_message(
+                    f"🔴 ENTRY QUALITY — Trade blocked\n\n"
+                    f"📊 Signal: {signal} XAUUSD\n"
+                    f"🎯 Quality score: {_eq_score:.0f}/100\n"
+                    f"⛔ {_eq_explanation}\n\n"
+                    f"{eq_telegram_block(_eq_result)}\n"
+                    f"⏰ {timestamp}  💰 {price}"
+                )
+                save_state(state)
+                save_risk_state(risk_state)
+                strategy_manager.save_state(strategy_state)
+                cooldown_manager.save_state(cooldown_state)
+                return
+        except Exception as _eq_err:
+            print(f"[paper_trading] entry_quality step error (non-fatal): {_eq_err}")
 
     # ── 16. Trade execution branch ────────────────────────────────────────────
     if signal != "NO TRADE" and not already_open and _exec_decision["approved"]:
